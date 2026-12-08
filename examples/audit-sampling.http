@@ -1,0 +1,70 @@
+@base = http://127.0.0.1:19804
+
+### 1. Submit the monthly audit window, action manifest and quota.
+### The manifest normally contains ~4000 rows; here is a compact illustration.
+POST {{base}}/v1/actions/audit-sample
+Content-Type: application/json
+
+{
+  "window": {"key": "2026-11", "start": "2026-11-01T00:00:00Z", "end": "2026-11-30T23:59:59Z"},
+  "team": "图则班",
+  "quota": 200,
+  "actions": [
+    {"id": "W-20261103-01", "type": "withdraw", "timestamp": "2026-11-03T09:12:00Z", "anomaly": true, "record": "marked-corridor"},
+    {"id": "W-20261105-02", "type": "withdraw", "timestamp": "2026-11-05T14:40:00Z", "anomaly": false, "record": "old-restricted"},
+    {"id": "R-20261106-01", "type": "restore", "timestamp": "2026-11-06T08:05:00Z", "anomaly": true, "version": 2},
+    {"id": "P-20261120-0001", "type": "publish", "timestamp": "2026-11-20T02:00:00Z", "anomaly": false, "packet": "batch-a"},
+    {"id": "P-20261120-0002", "type": "publish", "timestamp": "2026-11-20T02:00:05Z", "anomaly": true, "packet": "batch-a"},
+    {"id": "P-20261121-0001", "type": "publish", "timestamp": "2026-11-21T03:10:00Z", "anomaly": false, "packet": "batch-b"}
+  ]
+}
+
+### 2. Fixed-window rerun: identical roster with "rerun": true.
+POST {{base}}/v1/actions/audit-sample
+Content-Type: application/json
+
+{
+  "window": "2026-11",
+  "team": "图则班",
+  "quota": 200,
+  "actions": [
+    {"id": "W-20261103-01", "type": "withdraw", "timestamp": "2026-11-03T09:12:00Z", "anomaly": true},
+    {"id": "W-20261105-02", "type": "withdraw", "timestamp": "2026-11-05T14:40:00Z", "anomaly": false},
+    {"id": "R-20261106-01", "type": "restore", "timestamp": "2026-11-06T08:05:00Z", "anomaly": true},
+    {"id": "P-20261120-0001", "type": "publish", "timestamp": "2026-11-20T02:00:00Z", "anomaly": false},
+    {"id": "P-20261120-0002", "type": "publish", "timestamp": "2026-11-20T02:00:05Z", "anomaly": true},
+    {"id": "P-20261121-0001", "type": "publish", "timestamp": "2026-11-21T03:10:00Z", "anomaly": false}
+  ]
+}
+
+### 3. Read the persisted plan back (also GET /v1/audit-samples?window=2026-11).
+POST {{base}}/v1/actions/audit-sample-read
+Content-Type: application/json
+
+{"window": "2026-11", "team": "图则班"}
+
+### 4. Late withdrawal arriving after cutoff: 补录 into the same roster.
+POST {{base}}/v1/actions/audit-backfill
+Content-Type: application/json
+
+{
+  "window_key": "2026-11",
+  "team": "图则班",
+  "actions": [
+    {"id": "W-LATE-20261201-01", "type": "withdraw", "timestamp": "2026-11-28T17:30:00Z", "arrived_after_cutoff": true, "anomaly": true}
+  ]
+}
+
+### 5. REST-style equivalents (response is the plan object directly).
+GET {{base}}/v1/audit-samples?window=2026-11&team=图则班
+
+###
+POST {{base}}/v1/audit-samples/2026-11/backfill
+Content-Type: application/json
+
+{
+  "team": "图则班",
+  "actions": [
+    {"id": "W-LATE-20261201-02", "type": "withdraw", "timestamp": "2026-11-29T11:00:00Z", "anomaly": false}
+  ]
+}

@@ -25,11 +25,11 @@ def encode(value):
                       sort_keys=True, separators=(",", ":"))
 
 
-def decode(raw):
+def decode(raw, max_body=MAX_BODY):
     if not isinstance(raw, bytes):
         raise TypeError("decode requires bytes")
-    if len(raw) > MAX_BODY:
-        raise ServiceError(413, "payload_too_large", "JSON input exceeds 256 KiB")
+    if len(raw) > max_body:
+        raise ServiceError(413, "payload_too_large", f"JSON input exceeds {max_body} bytes")
     try:
         value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object,
                            parse_constant=reject_constant)

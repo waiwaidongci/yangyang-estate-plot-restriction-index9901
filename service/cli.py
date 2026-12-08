@@ -7,6 +7,7 @@ import sys
 from .application import Application
 from .codec import MAX_BODY, decode, encode
 from .domain import workflow
+from .domain.audit_sampling import AUDIT_ACTION_NAMES, AUDIT_MAX_BODY
 from .errors import ServiceError
 from .http_api import serve
 from . import maintenance
@@ -42,17 +43,18 @@ def parser_for(actions):
     return parser
 
 
-def input_data(args):
+def input_data(args, max_body=MAX_BODY):
+    read_limit = max_body + 1
     if args.input == "-":
-        content = sys.stdin.buffer.read(MAX_BODY + 1)
+        content = sys.stdin.buffer.read(read_limit)
     elif args.input:
         with open(args.input, "rb") as file:
-            content = file.read(MAX_BODY + 1)
+            content = file.read(read_limit)
     elif args.json is not None:
         content = args.json.encode("utf-8")
     else:
         content = b"{}"
-    return decode(content)
+    return decode(content, max_body=max_body)
 
 
 def main(argv=None):
@@ -75,7 +77,8 @@ def main(argv=None):
                     result = play(app, load_steps(args.scenario), args.run_id)
                 case _:
                     action = args.action if args.command == "call" else args.command
-                    body, replayed = app.dispatch(action, input_data(args), args.request_id)
+                    max_body = AUDIT_MAX_BODY if action in AUDIT_ACTION_NAMES else MAX_BODY
+                    body, replayed = app.dispatch(action, input_data(args, max_body), args.request_id)
                     result = {"result": body, "replayed": replayed}
         print(encode(result))
         return 0

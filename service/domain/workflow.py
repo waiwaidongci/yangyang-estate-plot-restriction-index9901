@@ -1,5 +1,5 @@
 """Wire publication, operator review and online evidence retrieval."""
-from . import decisions, journal, postings, semantics, withdrawals
+from . import audit_sampling, decisions, journal, postings, semantics, withdrawals
 
 
 def configure(db):
@@ -7,6 +7,7 @@ def configure(db):
     postings.setup(db)
     withdrawals.setup(db)
     decisions.setup(db)
+    audit_sampling.setup(db)
 
 
 def publish(db, data):
@@ -37,6 +38,7 @@ ACTIONS = {
     'observation-review-queue': decisions.review_queue,
     'preview-withdrawal-impact': withdrawals.impact,
     'explain-retrieval': postings.explain_retrieval,
+    **audit_sampling.actions_map(),
 }
 
 REPLAY_ACTIONS = set()

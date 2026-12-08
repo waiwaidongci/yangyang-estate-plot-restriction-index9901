@@ -2,12 +2,44 @@
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import logging
+import re
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from .codec import MAX_BODY, decode, encode
+from .domain.audit_sampling import AUDIT_ACTION_NAMES, AUDIT_MAX_BODY
 from .errors import ServiceError
 
 LOGGER = logging.getLogger(__name__)
+
+AUDIT_COLLECTION_PATHS = frozenset({
+    "/v1/audit-samples", "/v1/audit-sample", "/v1/audit-sampling",
+    "/v1/audit/samples", "/v1/audit/sample", "/v1/audit/sampling",
+    "/v1/audit-sampling-jobs",
+})
+AUDIT_ITEM_PATTERNS = (
+    re.compile(r"^/v1/audit-samples/([^/]+)$"),
+    re.compile(r"^/v1/audit/samples/([^/]+)$"),
+)
+AUDIT_BACKFILL_PATTERNS = (
+    re.compile(r"^/v1/audit-samples/([^/]+)/backfill$"),
+    re.compile(r"^/v1/audit/samples/([^/]+)/backfill$"),
+)
+
+
+def match_audit_item(path):
+    for pattern in AUDIT_ITEM_PATTERNS:
+        match = pattern.match(path)
+        if match:
+            return match.group(1)
+    return None
+
+
+def match_audit_backfill(path):
+    for pattern in AUDIT_BACKFILL_PATTERNS:
+        match = pattern.match(path)
+        if match:
+            return match.group(1)
+    return None
 
 
 class ApiServer(ThreadingHTTPServer):
@@ -84,13 +116,45 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 raise ServiceError(400, "invalid_limit", "Use one limit between 1 and 100") from exc
             return 200, {"events": app.recent_actions(limit)}
+        audit_get = self.audit_get_route(app, target)
+        if audit_get is not None:
+            return audit_get
         raise ServiceError(404, "not_found", "Unknown endpoint")
+
+    def audit_get_route(self, app, target):
+        """REST-style read-back for audit sampling plans; None when not matched."""
+        path = target.path
+        if path in AUDIT_COLLECTION_PATHS:
+            values = parse_qs(target.query, max_num_fields=8, keep_blank_values=True)
+            if set(values) - {"window", "window_key", "team", "plan_key", "key"}:
+                raise ServiceError(400, "invalid_query",
+                                   "Allowed query fields: window, window_key, team, plan_key")
+            payload = {key: values[key][0] for key in values if values[key]}
+            if not payload:
+                return 200, app.dispatch("audit-sample-list", {})[0]
+            action = "audit-sample-read"
+            return 200, app.dispatch(action, payload)[0]
+        item_key = match_audit_item(path)
+        if item_key is not None:
+            return 200, app.dispatch("audit-sample-read",
+                                     {"window_key": unquote(item_key)})[0]
+        return None
 
     def post_route(self):
         target = urlsplit(self.path)
-        parts = target.path.split("/")
-        if len(parts) != 4 or parts[1:3] != ["v1", "actions"] or not parts[3] or target.query:
+        path = target.path
+        backfill_key = match_audit_backfill(path)
+        collection_match = path in AUDIT_COLLECTION_PATHS
+        parts = path.split("/")
+        action_name = unquote(parts[3]) if (
+            len(parts) == 4 and parts[1:3] == ["v1", "actions"] and parts[3]) else None
+        if backfill_key is None and not collection_match and action_name is None:
             raise ServiceError(404, "not_found", "Unknown endpoint")
+        if target.query:
+            raise ServiceError(404, "not_found", "Unknown endpoint")
+        max_body = AUDIT_MAX_BODY if (
+            collection_match or backfill_key is not None or action_name in AUDIT_ACTION_NAMES
+        ) else MAX_BODY
         if self.headers.get_content_type() != "application/json":
             raise ServiceError(415, "unsupported_media_type", "Use application/json")
         if self.headers.get("Transfer-Encoding"):
@@ -98,8 +162,8 @@ class Handler(BaseHTTPRequestHandler):
         lengths = self.headers.get_all("Content-Length", [])
         if len(lengths) != 1 or not lengths[0].isascii() or not lengths[0].isdecimal():
             raise ServiceError(400, "invalid_length", "Supply one nonnegative Content-Length")
-        if len(lengths[0]) > 8 or int(lengths[0]) > MAX_BODY:
-            raise ServiceError(413, "payload_too_large", "JSON input exceeds 256 KiB")
+        if len(lengths[0]) > 9 or int(lengths[0]) > max_body:
+            raise ServiceError(413, "payload_too_large", f"JSON input exceeds {max_body} bytes")
         length = int(lengths[0])
         raw = self.rfile.read(length)
         if len(raw) != length:
@@ -107,9 +171,18 @@ class Handler(BaseHTTPRequestHandler):
         identifiers = self.headers.get_all("Idempotency-Key", [])
         if len(identifiers) > 1:
             raise ServiceError(400, "invalid_request_id", "Provide one Idempotency-Key")
-        result, replayed = self.server.app.dispatch(
-            unquote(parts[3]), decode(raw), identifiers[0] if identifiers else None,
-        )
+        request_id = identifiers[0] if identifiers else None
+        data = decode(raw, max_body=max_body)
+
+        if backfill_key is not None:
+            data.setdefault("window_key", unquote(backfill_key))
+            result, _replayed = self.server.app.dispatch("audit-backfill", data, request_id)
+            return 200, result
+        if collection_match:
+            result, _replayed = self.server.app.dispatch("audit-sample", data, request_id)
+            return 200, result
+
+        result, replayed = self.server.app.dispatch(action_name, data, request_id)
         return 200, {"result": result, "replayed": replayed}
 
 

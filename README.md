@@ -13,7 +13,16 @@ python3 -m service --db state/demo.sqlite3 audit
 python3 -m service --db state/demo.sqlite3 snapshot state/demo-backup.sqlite3
 python3 -m service inspect-snapshot state/demo-backup.sqlite3
 python3 -m service --db state/live.sqlite3 serve
+python3 examples/audit_sampling_demo.py
 ```
+
+图则班月度审计抽样由 `audit-sample` 动作提供（CLI 子命令与 `POST /v1/actions/audit-sample`、
+`POST /v1/audit-samples` 等价，另有 `audit-sample-read` 回读与 `audit-backfill` 补录）。
+提交审计窗口、约 4000 条动作清单和名额（默认 200）后，返回本班固定入样名单、撤回/恢复
+风险层覆盖、分层加权异常率估计与晚到记录补录处置。固定窗口重跑名单一致；同一动作不重复
+入样；撤回、恢复各有保底席位且小层全量审计；异常率估计与全量核对误差不超过 3 个百分点；
+截单后晚到的撤回记录经补录进入名册且不改动基础名单。详见 [HTTP 接口](docs/API.md)的
+“审计抽样”一节与 `tests/test_audit_sampling.py`。
 
 使用 Python 3.11.2。已有 pytest 的环境也可以运行 `pytest -q`。`demo` 读取 `fixtures/demo.json` 并校验每一步的响应。首次演示使用新的 SQLite 路径，下一次完整演示可换一个路径。每个业务动作都是 CLI 子命令，可用 `--input` 接收 JSON 文件或标准输入。`snapshot` 如遇同名目标会返回结构化冲突，`inspect-snapshot --sha256` 可核对预期摘要。
 
@@ -47,6 +56,7 @@ service/             业务服务包
     postings.py        Build structured posting keys incrementally from admitted evidence mutations.
     semantics.py       Check topological access effects of cemetery work boundaries on route segments.
     withdrawals.py     Maintain corrective incident overlays separately from immutable releases.
+    audit_sampling.py   Monthly stratified audit sampling, risk coverage, rate estimate and late backfill.
     workflow.py        Wire publication, operator review and online evidence retrieval.
 tests/               领域规则、持久化、HTTP 与 CLI 的回归测试
 fixtures/            演示步骤及可复用业务示例输入
@@ -62,5 +72,6 @@ Makefile             test、demo 和 run 快捷命令
 ## 操作资料
 
 - [HTTP 接口](docs/API.md)与[HTTP 示例请求](examples/actions.http)
+- [审计抽样请求示例](examples/audit-sampling.http)与[4000 条场景复现脚本](examples/audit_sampling_demo.py)
 - [端到端演示](docs/SCENARIO.md)
 - [备份与恢复](docs/OPERATIONS.md)
