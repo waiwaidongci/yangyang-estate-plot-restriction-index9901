@@ -1,0 +1,331 @@
+[
+  {
+    "action": "stage-plot-survey",
+    "data": {
+      "packet": "first-issue",
+      "source": "Cedar courtyard field survey V9",
+      "entries": [
+        {
+          "id": "marked-corridor",
+          "plot": "cedar-9",
+          "polygon": [
+            [
+              3,
+              8
+            ],
+            [
+              23,
+              8
+            ],
+            [
+              23,
+              13
+            ],
+            [
+              3,
+              13
+            ]
+          ],
+          "mode": "corridor",
+          "corrects": "prepared-area",
+          "order": "Crew access lane drawing 9-B"
+        },
+        {
+          "id": "prepared-area",
+          "plot": "cedar-9",
+          "polygon": [
+            [
+              1,
+              1
+            ],
+            [
+              25,
+              1
+            ],
+            [
+              25,
+              25
+            ],
+            [
+              1,
+              25
+            ]
+          ],
+          "mode": "restricted",
+          "order": "Cedar courtyard order 9"
+        },
+        {
+          "id": "short-polygon",
+          "plot": "cedar-9",
+          "polygon": [
+            [
+              1,
+              1
+            ],
+            [
+              5,
+              5
+            ]
+          ],
+          "mode": "restricted",
+          "order": "Cedar courtyard order 9"
+        }
+      ]
+    },
+    "expect": {
+      "packet": "first-issue",
+      "accepted": 2,
+      "rejected": 1
+    }
+  },
+  {
+    "action": "show-source-rejections",
+    "data": {
+      "packet": "first-issue"
+    },
+    "expect": {
+      "next_position": null,
+      "rejected": 1
+    }
+  },
+  {
+    "action": "publish-plot-map",
+    "data": {
+      "packet": "first-issue",
+      "expected_version": 0
+    },
+    "expect": {
+      "version": 1
+    }
+  },
+  {
+    "action": "route-cemetery-access",
+    "data": {
+      "plot": "cedar-9",
+      "route": [
+        [
+          5,
+          10
+        ],
+        [
+          20,
+          10
+        ]
+      ]
+    },
+    "expect": {
+      "outcome": "field_route_clear",
+      "match_ids": [
+        "prepared-area"
+      ]
+    }
+  },
+  {
+    "action": "capture-field-route",
+    "data": {
+      "case": "front-desk-query",
+      "query": {
+        "plot": "cedar-9",
+        "route": [
+          [
+            5,
+            10
+          ],
+          [
+            20,
+            10
+          ]
+        ]
+      }
+    },
+    "expect": {
+      "case": "front-desk-query",
+      "created": true
+    }
+  },
+  {
+    "action": "flag-evidence",
+    "data": {
+      "incident": "editorial-hold",
+      "record": "marked-corridor",
+      "effect": "block",
+      "cause": "Source discrepancy under review",
+      "expected_incident_sequence": 0
+    },
+    "expect": {
+      "incident_sequence": 1
+    }
+  },
+  {
+    "action": "route-cemetery-access",
+    "data": {
+      "plot": "cedar-9",
+      "route": [
+        [
+          5,
+          10
+        ],
+        [
+          20,
+          10
+        ]
+      ]
+    },
+    "expect": {
+      "outcome": "evidence_withheld"
+    }
+  },
+  {
+    "action": "replay-observation",
+    "data": {
+      "case": "front-desk-query"
+    },
+    "expect": {
+      "result_changed": true,
+      "live_outcome": "evidence_withheld"
+    }
+  },
+  {
+    "action": "review-observation",
+    "data": {
+      "case": "front-desk-query",
+      "operator": "desk-lead",
+      "note": "Upstream checked",
+      "verdict": "confirmed",
+      "expected_version": 1,
+      "expected_incident_sequence": 1
+    },
+    "error": 409
+  },
+  {
+    "action": "clear-evidence",
+    "data": {
+      "incident": "editorial-hold",
+      "cause": "Source team completed review",
+      "expected_incident_sequence": 1
+    },
+    "expect": {
+      "incident_sequence": 2
+    }
+  },
+  {
+    "action": "stage-plot-survey",
+    "data": {
+      "packet": "corrected-issue",
+      "source": "Amendment to Cedar courtyard field survey V9",
+      "entries": [
+        {
+          "id": "sealed-correction",
+          "plot": "cedar-9",
+          "polygon": [
+            [
+              1,
+              1
+            ],
+            [
+              25,
+              1
+            ],
+            [
+              25,
+              25
+            ],
+            [
+              1,
+              25
+            ]
+          ],
+          "mode": "closed",
+          "order": "Cedar courtyard order 9",
+          "corrects": "prepared-area"
+        }
+      ]
+    },
+    "expect": {
+      "packet": "corrected-issue",
+      "accepted": 1,
+      "rejected": 0
+    }
+  },
+  {
+    "action": "publish-plot-map",
+    "data": {
+      "packet": "corrected-issue",
+      "expected_version": 1
+    },
+    "expect": {
+      "version": 2
+    }
+  },
+  {
+    "action": "route-cemetery-access",
+    "data": {
+      "plot": "cedar-9",
+      "route": [
+        [
+          5,
+          10
+        ],
+        [
+          20,
+          10
+        ]
+      ]
+    },
+    "expect": {
+      "outcome": "route_intersects_work_bounds",
+      "match_ids": [
+        "sealed-correction"
+      ]
+    }
+  },
+  {
+    "action": "restore-plot-map",
+    "data": {
+      "version": 1,
+      "expected_version": 2,
+      "reason": "Restore verified field copy"
+    },
+    "expect": {
+      "version": 3,
+      "restored_from": 1
+    }
+  },
+  {
+    "action": "route-cemetery-access",
+    "data": {
+      "plot": "cedar-9",
+      "route": [
+        [
+          5,
+          10
+        ],
+        [
+          20,
+          10
+        ]
+      ]
+    },
+    "expect": {
+      "outcome": "field_route_clear",
+      "match_ids": [
+        "prepared-area"
+      ]
+    }
+  },
+  {
+    "action": "review-observation",
+    "data": {
+      "case": "front-desk-query",
+      "operator": "desk-lead",
+      "note": "Verified source restored",
+      "verdict": "confirmed",
+      "expected_version": 3,
+      "expected_incident_sequence": 2
+    },
+    "expect": {
+      "verdict": "confirmed",
+      "ordinal": 1
+    }
+  }
+]

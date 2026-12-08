@@ -1,0 +1,126 @@
+@base = http://127.0.0.1:19804
+
+GET {{base}}/health
+
+###
+
+GET {{base}}/v1/actions
+
+###
+
+# 1. Expected HTTP 200
+POST {{base}}/v1/actions/stage-plot-survey
+Content-Type: application/json
+
+{
+  "packet": "first-issue",
+  "source": "Cedar courtyard field survey V9",
+  "entries": [
+    {
+      "id": "marked-corridor",
+      "plot": "cedar-9",
+      "polygon": [
+        [
+          3,
+          8
+        ],
+        [
+          23,
+          8
+        ],
+        [
+          23,
+          13
+        ],
+        [
+          3,
+          13
+        ]
+      ],
+      "mode": "corridor",
+      "corrects": "prepared-area",
+      "order": "Crew access lane drawing 9-B"
+    },
+    {
+      "id": "prepared-area",
+      "plot": "cedar-9",
+      "polygon": [
+        [
+          1,
+          1
+        ],
+        [
+          25,
+          1
+        ],
+        [
+          25,
+          25
+        ],
+        [
+          1,
+          25
+        ]
+      ],
+      "mode": "restricted",
+      "order": "Cedar courtyard order 9"
+    },
+    {
+      "id": "short-polygon",
+      "plot": "cedar-9",
+      "polygon": [
+        [
+          1,
+          1
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "mode": "restricted",
+      "order": "Cedar courtyard order 9"
+    }
+  ]
+}
+
+###
+
+# 2. Expected HTTP 200
+POST {{base}}/v1/actions/show-source-rejections
+Content-Type: application/json
+
+{
+  "packet": "first-issue"
+}
+
+###
+
+# 3. Expected HTTP 200
+POST {{base}}/v1/actions/publish-plot-map
+Content-Type: application/json
+
+{
+  "packet": "first-issue",
+  "expected_version": 0
+}
+
+###
+
+# 4. Expected HTTP 200
+POST {{base}}/v1/actions/route-cemetery-access
+Content-Type: application/json
+
+{
+  "plot": "cedar-9",
+  "route": [
+    [
+      5,
+      10
+    ],
+    [
+      20,
+      10
+    ]
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "packet": "first-issue",
+  "source": "Cedar courtyard field survey V9",
+  "entries": [
+    {
+      "id": "marked-corridor",
+      "plot": "cedar-9",
+      "polygon": [
+        [
+          3,
+          8
+        ],
+        [
+          23,
+          8
+        ],
+        [
+          23,
+          13
+        ],
+        [
+          3,
+          13
+        ]
+      ],
+      "mode": "corridor",
+      "corrects": "prepared-area",
+      "order": "Crew access lane drawing 9-B"
+    },
+    {
+      "id": "prepared-area",
+      "plot": "cedar-9",
+      "polygon": [
+        [
+          1,
+          1
+        ],
+        [
+          25,
+          1
+        ],
+        [
+          25,
+          25
+        ],
+        [
+          1,
+          25
+        ]
+      ],
+      "mode": "restricted",
+      "order": "Cedar courtyard order 9"
+    },
+    {
+      "id": "short-polygon",
+      "plot": "cedar-9",
+      "polygon": [
+        [
+          1,
+          1
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "mode": "restricted",
+      "order": "Cedar courtyard order 9"
+    }
+  ]
+}
